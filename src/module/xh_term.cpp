@@ -253,10 +253,17 @@ XH_Status Terminal::Write(const void *data, uint32_t len, uint32_t timeout_ms)
     (void)XH_OS_v1_MutexLock(lock_, timeout_ms);
   }
   const uint32_t w = XH_UART_v1_Write(port_, data, len, timeout_ms);
+  XH_Status res = (w == len) ? XH_STATUS_OK : XH_STATUS_TIMEOUT;
+  if (res == XH_STATUS_OK) {
+    /* 等这次发送真正落地再返回：UART 库的发送是异步的（环形缓冲 + DMA/IT），
+       若在传输途中再次写入，新数据会覆盖仍在发送中的那段缓冲，
+       表现为「单字节正常、整行乱码」。终端对上层是同步语义，因此这里 Flush。 */
+    res = XH_UART_v1_Flush(port_, (timeout_ms != 0u) ? timeout_ms : 50u);
+  }
   if (lock_ != nullptr) {
     (void)XH_OS_v1_MutexUnlock(lock_);
   }
-  return (w == len) ? XH_STATUS_OK : XH_STATUS_TIMEOUT;
+  return res;
 }
 
 XH_Status Terminal::WriteStr(const char *text, uint32_t timeout_ms)
