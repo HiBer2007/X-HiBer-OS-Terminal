@@ -8,14 +8,20 @@
  *       宽字符函数，于是链接失败：
  *         undefined reference to `putwc` / `getwc` / `ungetwc` / `swprintf`
  *
- * 处理：提供 **weak** 定义。全量 libc（非 nano）自带强符号时自动让位，
- *       只有 nano 缺符号时这些桩生效。本工程不使用宽字符流，桩不会被真正
- *       调用；若将来要用 wcout，需改用全量 newlib 而非这些桩。
+ * 处理：提供**强**定义（注意：不能是 weak——链接器不会为了一个未定义引用去
+ *       抽取静态库里只含 weak 定义的目标文件，weak 桩会被静默忽略，链接依旧
+ *       报 undefined）。因此这里给强符号，并靠 CMake 选项
+ *       XH_TERM_NEWLIB_WCHAR_STUBS 控制是否编入：newlib-nano 保持 ON；
+ *       换成全量 newlib（自带实现）时置 OFF，避免重复定义。
  *
- * 可经 XH_TERM_NEWLIB_WCHAR_STUBS=OFF 关闭（当你确定工具链不缺符号时）。
+ * 本工程不使用宽字符流，桩不会被真正调用；若将来要用 wcout，应改用全量
+ * newlib 而不是这些桩。
+ *
+ * 可经 XH_TERM_NEWLIB_WCHAR_STUBS=OFF 关闭。
  */
 #include <cstdarg>
 #include <cstddef>
+#include <cstdio>
 #include <cwchar>
 
 extern "C" {
@@ -26,31 +32,31 @@ extern "C" {
 
 #else
 
-__attribute__((weak)) wint_t putwc(wchar_t wc, FILE *stream)
+wint_t putwc(wchar_t wc, FILE *stream)
 {
   (void)stream; /* 宽字符输出不支持：毫发无损地吞掉 */
   return static_cast<wint_t>(wc);
 }
 
-__attribute__((weak)) wint_t getwc(FILE *stream)
+wint_t getwc(FILE *stream)
 {
   (void)stream;
   return WEOF; /* 无宽字符输入源 */
 }
 
-__attribute__((weak)) wint_t ungetwc(wint_t wc, FILE *stream)
+wint_t ungetwc(wint_t wc, FILE *stream)
 {
   (void)stream;
   return wc; /* 无缓冲可回退，原样返回 */
 }
 
-__attribute__((weak)) int swprintf(wchar_t *s, size_t n, const wchar_t *fmt, ...)
+int swprintf(wchar_t *s, size_t n, const wchar_t *fmt, ...)
 {
   (void)fmt;
   if ((s != nullptr) && (n > 0u)) {
     s[0] = L'\0';
   }
-  return -1; /* 不支持：调用方（仅 locale 路径）不会走到这里 */
+  return -1; /* 不支持：调用方（strftime 的宽字符路径）不会走到这里 */
 }
 
 #endif /* XH_TERM_NEWLIB_WCHAR_STUBS */
