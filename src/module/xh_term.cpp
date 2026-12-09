@@ -14,11 +14,19 @@
 
 #include <cstring>
 
+namespace {
+/** @brief 当前是否处于中断上下文（读 IPSR；非 0 即为异常/中断）。 */
+bool InInterrupt()
+{
 #if defined(__arm__) || defined(__ARM_ARCH)
-#include "cmsis_compiler.h" /* __get_IPSR：判断是否处于中断上下文 */
+  uint32_t ipsr = 0u;
+  __asm volatile("mrs %0, ipsr" : "=r"(ipsr));
+  return (ipsr & 0x1FFu) != 0u;
 #else
-#define __get_IPSR() 0u
+  return false;
 #endif
+}
+}  // namespace
 
 #ifndef XH_TERM_MAX_PORTS
 #define XH_TERM_MAX_PORTS 2u
@@ -258,7 +266,7 @@ XH_Status Terminal::Write(const void *data, uint32_t len, uint32_t timeout_ms)
   /* 中断上下文：不能拿 RTOS 互斥量、也不能等发送完成（会睡死在 ISR 里）。
      只把数据塞进 UART 库的发送环，由发送完成中断接力送出。
      这条路径是必需的：日志宏常被外设回调（CAN/USB 等中断）调用。 */
-  if ((__get_IPSR() & 0x1FFu) != 0u) {
+  if (InInterrupt()) {
     const uint32_t w = XH_UART_v1_Write(port_, data, len, 0u);
     return (w == len) ? XH_STATUS_OK : XH_STATUS_BUSY;
   }
