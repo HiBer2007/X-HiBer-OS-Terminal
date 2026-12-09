@@ -200,8 +200,12 @@ XH_Status Terminal::Attach(const Config &cfg, Terminal **out)
     return XH_STATUS_ARG_ERR;
   }
   /* 运行期占用登记（1/3 复用禁令在此兜底拦截） */
+  const uint8_t feature =
+      ((cfg.feature == XH_TERM_FEATURE_TERM) || (cfg.feature == XH_TERM_FEATURE_SHELL))
+          ? cfg.feature
+          : static_cast<uint8_t>(XH_TERM_FEATURE_TERM);
   const XH_Status st =
-      XH_TERM_v1_RegisterBinding(cfg.port_name, cfg.port, XH_TERM_FEATURE_TERM);
+      XH_TERM_v1_RegisterBinding(cfg.port_name, cfg.port, feature);
   if (st != XH_STATUS_OK) {
     return st;
   }

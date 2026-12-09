@@ -27,6 +27,14 @@ class Terminal {
     void *port;                        /**< 必填：X-HiBer-UART 端口实例句柄 */
     const char *port_name;            /**< 必填：占用名（与 claim 宏一致） */
     const XH_TERM_ProfileOps *profile; /**< 协议 profile；nullptr = xterm */
+    /**
+     * @brief 本端口整栈的用途：只用终端 = TERM(1)；再叠 Shell = SHELL(3)。
+     *
+     * Shell 是架在 Terminal 之上的同一份占用，不是第二个占用者——
+     * ShellManager::Attach 复用**同一 feature** 登记（幂等），因此不会触发
+     * 1/3 互斥。真正的 1/3 复用（两个独立消费者抢同一个口）仍会被拒。
+     */
+    uint8_t feature;
   };
 
   /**
