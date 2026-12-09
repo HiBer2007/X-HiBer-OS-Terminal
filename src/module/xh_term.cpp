@@ -259,6 +259,9 @@ uint32_t Terminal::Read(uint8_t *buf, uint32_t cap)
   if ((buf == nullptr) || (cap == 0u) || !used_) {
     return 0u;
   }
+  /* 先推进 UART 库的轮询状态机：DMA/空闲中断型后端要靠 Poll 把接收数据
+     搬进环形缓冲，不先 Poll 会读到 0 字节。 */
+  XH_UART_v1_Poll();
   return XH_UART_v1_Read(port_, buf, cap, 0u);
 }
 
