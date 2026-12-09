@@ -273,21 +273,12 @@ XH_Status Terminal::Write(const void *data, uint32_t len, uint32_t timeout_ms)
   if (lock_ != nullptr) {
     (void)XH_OS_v1_MutexLock(lock_, timeout_ms);
   }
-  /* 逐字节入环 + 等待：X-HiBer-UART 的 USART 多字节发送在本工程里会把
-     环里的陈旧字节一并送出（单字节正常、整段乱码），逐字节写是当前
-     可用的规避手段；库的多字节路径修好后可去掉此循环。 */
-  const uint8_t *src = static_cast<const uint8_t *>(data);
-  XH_Status res = XH_STATUS_OK;
-  for (uint32_t i = 0u; i < len; ++i) {
-    const uint32_t w = XH_UART_v1_Write(port_, src + i, 1u, timeout_ms);
-    if (w != 1u) {
-      res = XH_STATUS_TIMEOUT;
-      break;
-    }
+  const uint32_t w = XH_UART_v1_Write(port_, data, len, timeout_ms);
+  XH_Status res = (w == len) ? XH_STATUS_OK : XH_STATUS_TIMEOUT;
+  if (res == XH_STATUS_OK) {
+    /* 等这次发送真正落地再返回：UART 库的发送是异步的（环形缓冲 + DMA/IT），
+       若在传输途中再次写入，新数据会覆盖仍在发送中的那段缓冲。 */
     res = XH_UART_v1_Flush(port_, (timeout_ms != 0u) ? timeout_ms : 50u);
-    if (res != XH_STATUS_OK) {
-      break;
-    }
   }
   if (lock_ != nullptr) {
     (void)XH_OS_v1_MutexUnlock(lock_);
