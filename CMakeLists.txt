@@ -26,6 +26,9 @@ set(XH_TERM_PROFILES "xterm" CACHE STRING
     "TTL profiles to compile: xterm;ansi;vt;wyse")
 set(XH_TERM_ENABLE_STDIO OFF CACHE BOOL "Compile stdio / iostream takeover")
 set(XH_TERM_ENABLE_SHELL OFF CACHE BOOL "Compile the Shell component")
+set(XH_TERM_NEWLIB_WCHAR_STUBS ON CACHE BOOL
+    "Provide weak stubs for getwc/putwc/ungetwc/swprintf (required by newlib-nano
+     when libstdc++ iostreams are linked; harmless on full libc)")
 
 if(NOT XH_TERM_LIB_TYPE MATCHES "^(STATIC|OBJECT)$")
     message(FATAL_ERROR "X-HiBer-OS-Terminal: XH_TERM_LIB_TYPE must be STATIC or OBJECT")
@@ -72,6 +75,12 @@ target_compile_definitions(xhiber_term PUBLIC
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(xhiber_term PRIVATE -Wall -Wextra)
+endif()
+
+if(XH_TERM_NEWLIB_WCHAR_STUBS)
+    target_sources(xhiber_term PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/bsp/xh_term_newlib_wchar.cpp)
+    target_compile_definitions(xhiber_term PUBLIC XH_TERM_NEWLIB_WCHAR_STUBS=1)
 endif()
 
 # ---- 按需可选组件 -----------------------------------------------------------
