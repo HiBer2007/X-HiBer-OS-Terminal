@@ -14,6 +14,12 @@
 
 #include <cstring>
 
+#if defined(__arm__) || defined(__ARM_ARCH)
+#include "cmsis_compiler.h" /* __get_IPSR：判断是否处于中断上下文 */
+#else
+#define __get_IPSR() 0u
+#endif
+
 #ifndef XH_TERM_MAX_PORTS
 #define XH_TERM_MAX_PORTS 2u
 #endif
