@@ -14,6 +14,7 @@
 #define XH_TERM_HPP
 
 #include "xh_term.h"
+#include "xh_os.h"
 
 namespace XH {
 namespace TERM {
@@ -81,6 +82,11 @@ class Terminal {
   void *port_ = nullptr;
   const char *port_name_ = nullptr;
   const XH_TERM_ProfileOps *profile_ = nullptr;
+  /**
+   * @brief 写互斥：X-HiBer-UART 的 Write 不是线程安全的（DMA 缓冲会互相覆盖），
+   *        而日志、Shell、各任务都可能同时输出。所有写入经此串行化。
+   */
+  XH_OS_Mutex lock_ = nullptr;
 };
 
 /** @brief 取一个空闲终端实例（池内；池空返回 nullptr）。实现于模块层。 */

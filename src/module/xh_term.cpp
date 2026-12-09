@@ -219,6 +219,9 @@ XH_Status Terminal::Attach(const Config &cfg, Terminal **out)
   t->port_name_ = cfg.port_name;
   t->profile_ =
       (cfg.profile != nullptr) ? cfg.profile : &XH_TERM_Profile_xterm;
+  /* 写入串行化：多个任务/日志/Shell 共享一个 UART 端口，而 UART 库的 Write
+     并非线程安全（并发写会互相覆盖 DMA 缓冲，表现为字符被撕碎）。 */
+  t->lock_ = XH_OS_v1_MutexCreate();
   *out = t;
   return XH_STATUS_OK;
 }
@@ -229,6 +232,10 @@ void Terminal::Detach(Terminal *t)
     return;
   }
   (void)XH_TERM_v1_UnregisterBinding(t->port_);
+  if (t->lock_ != nullptr) {
+    XH_OS_v1_MutexDelete(t->lock_);
+    t->lock_ = nullptr;
+  }
   t->used_ = false;
   t->port_ = nullptr;
   t->port_name_ = nullptr;
@@ -242,7 +249,13 @@ XH_Status Terminal::Write(const void *data, uint32_t len, uint32_t timeout_ms)
   if (!used_) {
     return XH_STATUS_STATE_ERR;
   }
+  if (lock_ != nullptr) {
+    (void)XH_OS_v1_MutexLock(lock_, timeout_ms);
+  }
   const uint32_t w = XH_UART_v1_Write(port_, data, len, timeout_ms);
+  if (lock_ != nullptr) {
+    (void)XH_OS_v1_MutexUnlock(lock_);
+  }
   return (w == len) ? XH_STATUS_OK : XH_STATUS_TIMEOUT;
 }
 
