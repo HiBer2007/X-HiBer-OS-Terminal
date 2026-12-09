@@ -81,6 +81,13 @@ if(XH_TERM_NEWLIB_WCHAR_STUBS)
     target_sources(xhiber_term PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/bsp/xh_term_newlib_wchar.cpp)
     target_compile_definitions(xhiber_term PUBLIC XH_TERM_NEWLIB_WCHAR_STUBS=1)
+    # 链接顺序：本库排在 libstdc++ 之前处理，而 putwc/getwc/ungetwc/swprintf 的
+    # 未定义引用来自后面的 libstdc++（与 libc 的 strftime），单遍扫描不会回溯，
+    # 归档成员因此不被抽取。用 -u 把这些符号提前标为未定义，强制抽取。
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_link_options(xhiber_term INTERFACE
+            -Wl,-u,putwc -Wl,-u,getwc -Wl,-u,ungetwc -Wl,-u,swprintf)
+    endif()
 endif()
 
 # ---- 按需可选组件 -----------------------------------------------------------
