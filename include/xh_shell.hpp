@@ -249,6 +249,9 @@ class ShellManager {
   Command cmds_[XH_SHELL_MAX_COMMANDS];
   uint32_t cmd_count_ = 0;
 
+  /** 管理 TUI 的状态行（例如池满拒绝的原因）——画在屏幕上而不是被清屏冲掉 */
+  char status_[48] = {0};
+
   /* 泵的读缓冲（跨调用保留，避免丢半个转义序列） */
   uint8_t rx_[64] = {0};
 };

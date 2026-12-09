@@ -709,6 +709,12 @@ void ShellManager::DrawMgmt()
   }
   term_->Color(XH_TERM_COLOR_YELLOW);
   term_->WriteStr("\r\n n: new   x: close   <num>: switch   ESC/Enter: back\r\n");
+  if (status_[0] != '\0') {
+    term_->Color(XH_TERM_COLOR_RED);
+    term_->WriteStr(" ! ");
+    term_->WriteStr(status_);
+    term_->WriteStr("\r\n");
+  }
   term_->Reset();
   term_->WriteStr("> ");
 }
@@ -722,15 +728,32 @@ void ShellManager::HandleMgmtKey(uint8_t byte)
   if ((byte == 'n') || (byte == 'N')) {
     Shell *created = nullptr;
     const XH_Status st = Create("sh", &created);
-    if (st != XH_STATUS_OK) {
-      /* 池满提示已由 Create 打印；重绘保持界面一致 */
+    if (st == XH_STATUS_NO_MEM) {
+      /* 池满：把原因写到状态行——Create 里那句提示会被下一次清屏冲掉 */
+      const char *msg = "shell pool exhausted, cannot create";
+      uint32_t k = 0u;
+      for (; (k < (sizeof(status_) - 1u)) && (msg[k] != '\0'); ++k) {
+        status_[k] = msg[k];
+      }
+      status_[k] = '\0';
+    } else {
+      status_[0] = '\0';
     }
     DrawMgmt();
     return;
   }
   if ((byte == 'x') || (byte == 'X')) {
     if (fg_ != nullptr) {
-      (void)Close(fg_);
+      const XH_Status st = Close(fg_);
+      status_[0] = '\0';
+      if (st != XH_STATUS_OK) {
+        const char *msg = "cannot close the last shell";
+        uint32_t k = 0u;
+        for (; (k < (sizeof(status_) - 1u)) && (msg[k] != '\0'); ++k) {
+          status_[k] = msg[k];
+        }
+        status_[k] = '\0';
+      }
     }
     DrawMgmt();
     return;
