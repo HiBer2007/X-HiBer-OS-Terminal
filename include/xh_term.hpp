@@ -70,6 +70,13 @@ class Terminal {
   const char *port_name() const;
   const XH_TERM_ProfileOps *profile() const;
 
+  /**
+   * @brief 切换 TTL 协议 profile（运行期）。
+   * @param ops 目标 profile；nullptr → 回落到 xterm
+   * @note  只影响后续控制序列的编码；已输出的内容不会重绘。
+   */
+  void SetProfile(const XH_TERM_ProfileOps *ops);
+
   Terminal() = default;
   ~Terminal() = default;
   Terminal(const Terminal &) = delete;

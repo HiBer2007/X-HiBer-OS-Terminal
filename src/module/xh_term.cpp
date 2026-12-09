@@ -328,6 +328,11 @@ void *Terminal::port() const { return port_; }
 const char *Terminal::port_name() const { return port_name_; }
 const XH_TERM_ProfileOps *Terminal::profile() const { return profile_; }
 
+void Terminal::SetProfile(const XH_TERM_ProfileOps *ops)
+{
+  profile_ = (ops != nullptr) ? ops : &XH_TERM_Profile_xterm;
+}
+
 }  // namespace v1
 }  // namespace TERM
 }  // namespace XH
